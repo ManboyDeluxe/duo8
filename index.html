@@ -204,7 +204,7 @@ function fit() {
   var coarse = false; try { coarse = matchMedia('(pointer:coarse)').matches; } catch (e) { }
   var rot = coarse && window.innerWidth > window.innerHeight;
   try { var cs = getComputedStyle($('probe')), n = function (v) { return Math.round(parseFloat(v) || 0); };
-    $('build').textContent = 'Build 4 · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
+    $('build').textContent = 'Build 5 · sound ' + (actx ? actx.state : 'not started') + ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
   if (rot !== rotated) { rotated = rot; $('rotate').hidden = !rot; sync(); }
   measure();
 }
@@ -224,8 +224,9 @@ var SIZE = 32768, MASK = SIZE - 1, ring = new Float32Array(SIZE), wr = 0, rd = 0
 function onSample(l, r) { if (!actx || !soundOn) return; ring[wr] = (l + r) * 0.5; wr = (wr + 1) & MASK; }
 function resetAudio() { wr = 0; rd = 0; primed = false; }
 function ensureAudio() {
-  if (actx) { if (actx.state !== 'running') { try { actx.resume().catch(function () { }); } catch (e) { } } return; }
+  if (actx) { wake(); return; }
   try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } // the Sound button decides, not the silent switch
     var AC = window.AudioContext || window.webkitAudioContext;
     actx = new AC({ latencyHint: 'interactive' });
     var node = actx.createScriptProcessor(512, 0, 1), gain = actx.createGain();
@@ -247,8 +248,12 @@ function ensureAudio() {
       }
     };
     node.connect(gain); gain.connect(actx.destination);
+    wake();
   } catch (e) { actx = null; }
 }
+function wake() { if (actx && actx.state !== 'running') { try { var p = actx.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } }
+// iPhone only lets sound start from a finished tap, so try again on every one until it runs
+['touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, true); });
 
 /* ---------- the console ---------- */
 var nes = null, cur = null, running = false, crashed = false, raf = 0, lastT = 0, acc = 0, dirty = false;
@@ -285,7 +290,7 @@ function saveResume() {
   if (!nes || !cur || crashed) return;
   try { store.putState(cur.id + ':resume', snapshot()).catch(function () { }); cur.resumeAt = Date.now(); store.putGame(cur).catch(function () { }); } catch (e) { }
 }
-function show(name) { $('lib').hidden = name !== 'lib'; $('play').hidden = name !== 'play'; measure(); sync(); }
+function show(name) { $('lib').hidden = name !== 'lib'; $('play').hidden = name !== 'play'; fit(); sync(); }
 
 async function startGame(meta) {
   ensureAudio(); // must happen inside the tap
@@ -475,7 +480,14 @@ window.addEventListener('gamepaddisconnected', pollPad);
 fit();
 store.open().then(function () { baseHelp(); return renderLib(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { }); } catch (e) { }
+try {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    var hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(function () { });
+    // when an update has been fetched, show it straight away unless a game is on
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !nes) location.reload(); });
+  }
+} catch (e) { }
 window.__duo8 = { state: function () { return { running: running, crashed: crashed, game: cur && cur.title, applied: applied, kept: store.kept(), audio: actx ? actx.state : null }; } };
 })();
 </script>
