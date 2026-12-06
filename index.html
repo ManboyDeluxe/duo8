@@ -21,7 +21,7 @@ body{position:fixed;inset:0;font-family:-apple-system,system-ui,"Segoe UI",sans-
 button,label{font-family:inherit;cursor:pointer}
 #fit{position:fixed;top:env(safe-area-inset-top);right:0;bottom:env(safe-area-inset-bottom);left:0} /* full width: anything the host app floats at the sides sits on top */
 #stage{position:absolute;width:626px;transform-origin:0 0}
-.screen{width:626px;height:100%;box-sizing:border-box;padding:8px 6px;display:flex;flex-direction:column;gap:8px}
+.screen{width:626px;height:100%;box-sizing:border-box;padding:6px 6px 8px;display:flex;flex-direction:column;gap:8px}
 .bar{display:flex;align-items:center;justify-content:space-between;height:44px;flex:none;padding:0 4px}
 .brand{display:flex;align-items:center;gap:10px;margin:0;font:400 15px "PS2P",monospace;letter-spacing:1px}
 .brand i{width:10px;height:26px;background:#C4161C}
@@ -70,7 +70,7 @@ button,label{font-family:inherit;cursor:pointer}
   <div class="help" id="build" style="font-size:12px"></div>
   <div class="strip">
     <div><b>Bluetooth controller</b><span id="gpstat">Not connected. On-screen buttons are used.</span></div>
-    <button class="btn dark" id="snd" style="flex:none;width:104px">Sound on</button>
+    <button class="btn dark" id="snd" style="flex:none;width:108px">Sound: On</button>
   </div>
 </section>
 
@@ -195,6 +195,9 @@ function pref(k, v) { try { if (v === undefined) return localStorage.getItem(k);
 /* ---------- layout: scale the 626-wide stage to the screen ---------- */
 var stage = $('stage'), fitEl = $('fit'), zones = null, rotated = false;
 function fit() {
+  // On the unfolded screen iOS reserves more room at the top than its clock and island need: move up into the spare part
+  var topIn = 0; try { topIn = parseFloat(getComputedStyle($('probe')).paddingTop) || 0; } catch (e) { }
+  fitEl.style.top = (topIn >= 60 ? topIn - 13 : topIn) + 'px';
   var w = fitEl.clientWidth, h = fitEl.clientHeight;
   if (!w || !h) return;
   var s = Math.min(w / 626, h / 766);
@@ -204,7 +207,7 @@ function fit() {
   var coarse = false; try { coarse = matchMedia('(pointer:coarse)').matches; } catch (e) { }
   var rot = coarse && window.innerWidth > window.innerHeight;
   try { var cs = getComputedStyle($('probe')), n = function (v) { return Math.round(parseFloat(v) || 0); };
-    $('build').textContent = 'Build 5 · sound ' + (actx ? actx.state : 'not started') + ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
+    $('build').textContent = 'Build 6 · sound ' + (actx ? actx.state : 'not started') + ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
   if (rot !== rotated) { rotated = rot; $('rotate').hidden = !rot; sync(); }
   measure();
 }
@@ -461,9 +464,9 @@ $('file').addEventListener('change', async function (e) {
 $('snd').addEventListener('click', function () {
   soundOn = !soundOn; pref('duo8.sound', soundOn ? 'on' : 'off'); primed = false;
   if (soundOn) ensureAudio();
-  $('snd').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('snd').textContent = soundOn ? 'Sound: On' : 'Sound: Off';
 });
-$('snd').textContent = soundOn ? 'Sound on' : 'Sound off';
+$('snd').textContent = soundOn ? 'Sound: On' : 'Sound: Off';
 
 /* ---------- life cycle ---------- */
 document.addEventListener('visibilitychange', function () {
