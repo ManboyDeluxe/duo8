@@ -96,15 +96,6 @@ button,label{font-family:inherit;cursor:pointer}
 .ab b{font:400 14px "PS2P",monospace;color:#FF6257;padding-right:6px}
 </style>
 <section class="screen" id="play" hidden>
-  <div class="bar">
-    <div class="brand"><i aria-hidden="true"></i>DUO-8</div>
-    <div style="display:flex;gap:8px">
-      <button class="btn dark" id="bGames">Games</button>
-      <button class="btn grey" id="bSave" style="width:66px">Save</button>
-      <button class="btn grey" id="bLoad" style="width:66px">Load</button>
-      <button class="btn grey" id="bReset" style="width:72px">Reset</button>
-    </div>
-  </div>
   <div class="bezel">
     <canvas id="cv" width="240" height="224" role="img" aria-label="Game picture"></canvas>
     <div class="info">
@@ -125,6 +116,15 @@ button,label{font-family:inherit;cursor:pointer}
     <div class="ab" aria-hidden="true">
       <div><div class="well" id="wB"><div class="cap" id="kB"></div></div><b>B</b></div>
       <div><div class="well" id="wA"><div class="cap" id="kA"></div></div><b>A</b></div>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="brand"><i aria-hidden="true"></i>DUO-8</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn dark" id="bGames">Games</button>
+      <button class="btn grey" id="bSave" style="width:66px">Save</button>
+      <button class="btn grey" id="bLoad" style="width:66px">Load</button>
+      <button class="btn grey" id="bReset" style="width:72px">Reset</button>
     </div>
   </div>
 </section>
@@ -207,7 +207,7 @@ function fit() {
   var coarse = false; try { coarse = matchMedia('(pointer:coarse)').matches; } catch (e) { }
   var rot = coarse && window.innerWidth > window.innerHeight;
   try { var cs = getComputedStyle($('probe')), n = function (v) { return Math.round(parseFloat(v) || 0); };
-    $('build').textContent = 'Build 6 · sound ' + (actx ? actx.state : 'not started') + ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
+    $('build').textContent = 'Build 7 · sound ' + (actx ? actx.state : 'not started') + ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' · edges ' + n(cs.paddingTop) + '/' + n(cs.paddingRight) + '/' + n(cs.paddingBottom) + '/' + n(cs.paddingLeft); } catch (e) { }
   if (rot !== rotated) { rotated = rot; $('rotate').hidden = !rot; sync(); }
   measure();
 }
